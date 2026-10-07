@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="author" content="PiPilot" />
+
+    <title>pipilot-bridge — live-preview bridge for the PiPilot AI app builder</title>
+    <meta name="description" content="The pipilot-bridge CDN script gives the PiPilot AI app builder eyes and hands inside running apps — console capture, DOM read, screenshots, accessibility snapshots, and real user interactions over postMessage." />
+
+    <meta property="og:title" content="pipilot-bridge — live-preview bridge for the PiPilot AI app builder" />
+    <meta property="og:description" content="Console capture, DOM read, screenshots, accessibility snapshots, and real user interactions — all over postMessage." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PiPilot" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="pipilot-bridge" />
+    <meta name="twitter:description" content="The live-preview bridge that gives the PiPilot AI app builder eyes and hands inside running apps." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "pipilot-bridge",
+      "description": "The live-preview bridge for the PiPilot AI app builder.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "PiPilot" },
+      "url": "https://pipilot.dev/docs/bridge"
+    }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
