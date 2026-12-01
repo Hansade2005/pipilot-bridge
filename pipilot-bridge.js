@@ -423,6 +423,61 @@
       post({ __fagRes: 'dom', id: d.id, html: html });
     } else if (d.__fagReq === 'shot') {
       (async function () {
+        // Export shots embed the page's web fonts. html-to-image's own embedding cannot read
+        // cross-origin stylesheets (Google Fonts), so captures fell back to Georgia/system fonts.
+        // Build the @font-face CSS ourselves: only families the page has loaded, only the Latin
+        // subset, each font file inlined as a data URL. Cached for the page's lifetime.
+        function fontEmbedCss() {
+          if (window.__fagFontCss) return window.__fagFontCss;
+          window.__fagFontCss = (async function () {
+            var norm = function (s) { return String(s || '').replace(/["']/g, '').trim().toLowerCase(); };
+            var used = {};
+            try { document.fonts.forEach(function (f) { if (f.status === 'loaded') used[norm(f.family)] = 1; }); } catch (e) {}
+            var blocks = [];
+            var sheets = Array.prototype.slice.call(document.styleSheets);
+            for (var i = 0; i < sheets.length; i++) {
+              var sh = sheets[i];
+              try {
+                var rules = sh.cssRules;
+                for (var j = 0; j < rules.length; j++) if (rules[j].type === 5) blocks.push({ css: rules[j].cssText, base: sh.href || location.href });
+                continue;
+              } catch (e) { /* cross-origin: fetch it below */ }
+              if (!sh.href) continue;
+              try {
+                var text = await (await fetch(sh.href)).text();
+                var found = text.match(/@font-face\s*\{[^}]*\}/g) || [];
+                for (var k = 0; k < found.length; k++) blocks.push({ css: found[k], base: sh.href });
+              } catch (e) {}
+            }
+            var toData = async function (u) {
+              try {
+                var blob = await (await fetch(u)).blob();
+                return await new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(''); }; fr.readAsDataURL(blob); });
+              } catch (e) { return ''; }
+            };
+            var out = [];
+            for (var b = 0; b < blocks.length; b++) {
+              var css = blocks[b].css;
+              var fam = (/font-family:\s*([^;]+)/i.exec(css) || [])[1];
+              if (!fam || !used[norm(fam)]) continue;
+              var range = (/unicode-range:\s*([^;}]+)/i.exec(css) || [])[1];
+              if (range && range.indexOf('U+0000') < 0 && range.toUpperCase().indexOf('U+0-') < 0) continue; // Latin only
+              var refs = css.match(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g) || [];
+              var ok = true;
+              for (var r = 0; r < refs.length; r++) {
+                var raw = /url\(\s*(['"]?)([^'")]+)\1\s*\)/.exec(refs[r])[2];
+                if (raw.indexOf('data:') === 0) continue;
+                var abs; try { abs = new URL(raw, blocks[b].base).href; } catch (e) { ok = false; break; }
+                var data = await toData(abs);
+                if (!data) { ok = false; break; }
+                css = css.split(refs[r]).join('url("' + data + '")');
+              }
+              if (ok) out.push(css);
+            }
+            return out.join('\n');
+          })();
+          return window.__fagFontCss;
+        }
         // html-to-image (bundled into this file, no extra request) renders via SVG
         // foreignObject, so modern CSS colors (oklch/oklab, Tailwind v4) work.
         function bg(el) { var c = getComputedStyle(el).backgroundColor; return (c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)') ? c : ''; }
@@ -447,6 +502,11 @@
           backgroundColor: bg(document.body) || bg(document.documentElement) || '#ffffff',
           imagePlaceholder: PLACEHOLDER,
         };
+        if (want.fonts) {
+          var fcss = '';
+          try { fcss = await fontEmbedCss(); } catch (e) {}
+          if (fcss) opts.fontEmbedCSS = fcss; else opts.skipFonts = true;
+        }
         try {
           post({ __fagRes: 'shot', id: d.id, dataUrl: await H.toJpeg(document.body, opts) });
         } catch (err) {
