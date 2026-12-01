@@ -437,8 +437,13 @@
         var H = (typeof htmlToImage !== 'undefined' && htmlToImage) || window.htmlToImage;
         if (!H || !H.toJpeg) { post({ __fagRes: 'shot', id: d.id, error: 'screenshot library unavailable' }); return; }
         var PLACEHOLDER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        // Default: a light preview shot (thumbnails, agent screenshots). An export asks for more via
+        // d.opts: { pixelRatio (capped 1..5), quality (0.5..1), fonts: true to embed web fonts }.
+        var want = d.opts || {};
         var opts = {
-          quality: 0.7, pixelRatio: 0.6, skipFonts: true,
+          quality: want.quality ? Math.min(1, Math.max(0.5, +want.quality)) : 0.7,
+          pixelRatio: want.pixelRatio ? Math.min(5, Math.max(1, +want.pixelRatio)) : 0.6,
+          skipFonts: !want.fonts,
           backgroundColor: bg(document.body) || bg(document.documentElement) || '#ffffff',
           imagePlaceholder: PLACEHOLDER,
         };
@@ -447,6 +452,7 @@
         } catch (err) {
           try {
             var o2 = {}; for (var k in opts) o2[k] = opts[k];
+            o2.skipFonts = true; // a font that cannot be fetched is the usual culprit
             o2.filter = function (node) { return !(node && node.tagName === 'IMG'); };
             post({ __fagRes: 'shot', id: d.id, dataUrl: await H.toJpeg(document.body, o2) });
           } catch (err2) {
